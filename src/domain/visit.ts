@@ -11,15 +11,19 @@ export type Visit = {
   visitedOn: string
   sake: string
   memo: string
+  /** 写真の id。画像そのものは別に保存する */
+  photos: string[]
   /** ISO 8601。端末間の同期で新しい方を残すために使う */
   updatedAt: string
   /** 削除を他の端末へ伝えるため、記録は消さずに印を付ける */
   deleted: boolean
 }
 
+export const MAX_PHOTOS = 5
+
 export type VisitInput = Pick<
   Visit,
-  'prefectureId' | 'brewery' | 'status' | 'visitedOn' | 'sake' | 'memo'
+  'prefectureId' | 'brewery' | 'status' | 'visitedOn' | 'sake' | 'memo' | 'photos'
 >
 
 const normalize = (input: VisitInput): VisitInput => ({
@@ -29,6 +33,7 @@ const normalize = (input: VisitInput): VisitInput => ({
   visitedOn: input.status === 'visited' ? input.visitedOn : '',
   sake: input.sake.trim(),
   memo: input.memo.trim(),
+  photos: input.photos,
 })
 
 export const createVisit = (input: VisitInput, now = new Date()): Visit => ({
@@ -51,6 +56,7 @@ export const deleteVisit = (visit: Visit, now = new Date()): Visit => ({
   visitedOn: '',
   sake: '',
   memo: '',
+  photos: [],
   updatedAt: now.toISOString(),
   deleted: true,
 })
@@ -70,8 +76,25 @@ export const mergeVisits = (a: Visit[], b: Visit[]): Visit[] => {
   return [...merged.values()].sort((x, y) => (x.id < y.id ? -1 : 1))
 }
 
+/**
+ * 2: 写真を追加。写真を知らない古い版の画面が開いたままでも、
+ * 写真の情報を落として上書きしないよう、番号を上げて読み込みを止める
+ */
+const VERSION = 2
+
 export const serialize = (visits: Visit[]): string =>
-  JSON.stringify({ version: 1, visits }, null, 2)
+  JSON.stringify({ version: VERSION, visits }, null, 2)
+
+const PHOTO_ID = /^[0-9a-f-]{36}$/
+
+/** version 1 の記録には photos がない */
+const parsePhotos = (value: unknown): string[] => {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every((id) => typeof id === 'string' && PHOTO_ID.test(id))) {
+    throw new Error('記録の photos が正しくありません')
+  }
+  return value
+}
 
 const parseVisit = (value: unknown): Visit => {
   const v = (value ?? {}) as Record<string, unknown>
@@ -97,6 +120,7 @@ const parseVisit = (value: unknown): Visit => {
     visitedOn: text('visitedOn'),
     sake: text('sake'),
     memo: text('memo'),
+    photos: parsePhotos(v.photos),
     updatedAt: updatedAt.toISOString(),
     deleted: v.deleted === true,
   }
@@ -104,7 +128,10 @@ const parseVisit = (value: unknown): Visit => {
 
 export const deserialize = (json: string): Visit[] => {
   const data = JSON.parse(json) as { version?: unknown; visits?: unknown } | null
-  if (data?.version !== 1 || !Array.isArray(data.visits)) {
+  if (typeof data?.version === 'number' && data.version > VERSION) {
+    throw new Error('アプリが古い版です。ページを再読み込みしてください')
+  }
+  if ((data?.version !== 1 && data?.version !== VERSION) || !Array.isArray(data.visits)) {
     throw new Error('酒蔵制覇マップのデータではありません')
   }
   return data.visits.map(parseVisit)

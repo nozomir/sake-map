@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createVisit, deserialize, serialize, type Visit } from '../domain/visit'
-import { syncVisits, verifyRepository } from './githubStore'
+import { syncVisits, uploadPhoto, verifyRepository } from './githubStore'
 
 const config = { repository: 'someone/data', token: 'dummy' }
 const visit = (brewery: string) =>
-  createVisit({ prefectureId: 'akita', brewery, status: 'visited', visitedOn: '', sake: '', memo: '' })
+  createVisit({ prefectureId: 'akita', brewery, status: 'visited', visitedOn: '', sake: '', memo: '', photos: [] })
 const encode = (text: string) => Buffer.from(text).toString('base64')
 const names = (visits: Visit[]) => visits.map((v) => v.brewery).sort()
 
@@ -74,6 +74,31 @@ describe('syncVisits', () => {
     github.json = '{"broken":true}'
     await expect(syncVisits(config, [visit('手元酒造')])).rejects.toThrow()
     expect(github.puts).toBe(0)
+  })
+})
+
+describe('uploadPhoto', () => {
+  const respond = (...statuses: number[]) => {
+    const fetch = vi.fn(async () => new Response('{}', { status: statuses.shift() }))
+    vi.stubGlobal('fetch', fetch)
+    return fetch
+  }
+  const upload = () => uploadPhoto(config, 'id', new Blob(['x']))
+
+  it('他の書き込みと重なったら、やり直す', async () => {
+    const fetch = respond(409, 201)
+    await upload()
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('既に送信済みなら成功とみなす', async () => {
+    respond(422, 200)
+    await expect(upload()).resolves.toBeUndefined()
+  })
+
+  it('権限がなければエラーにする', async () => {
+    respond(403)
+    await expect(upload()).rejects.toThrow('権限')
   })
 })
 

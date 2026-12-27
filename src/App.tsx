@@ -92,6 +92,7 @@ export const App = () => {
               key={prefecture.id}
               prefecture={prefecture}
               visits={visits}
+              canAddPhotos={repository !== undefined}
               onSave={save}
               onClose={close}
             />
@@ -102,7 +103,7 @@ export const App = () => {
               onSync={() => void sync()}
               onConnect={connect}
               onDisconnect={disconnect}
-              onImport={save}
+              onImport={(imported) => void save(imported)}
               exportJson={exportJson}
               onClose={close}
             />

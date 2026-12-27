@@ -114,6 +114,20 @@ button:disabled { opacity: 0.6; cursor: default; }
 .form > label { display: grid; gap: 4px; font-size: 0.9rem; font-weight: 600; }
 /* 16px 未満だと iOS で入力時に画面が拡大される */
 .form :is(input, textarea) { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #aab3c5; border-radius: 8px; color: var(--text); background: #fff; font: inherit; font-size: 1rem; font-weight: 400; }
+/* .form input の指定より優先し、ファイル選択の欄を隠す */
+.form .button { position: relative; justify-self: start; }
+.form .button input { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; }
+.photo-field { display: grid; gap: 6px; font-size: 0.9rem; }
+.photo-field > span { font-weight: 600; }
+.photos { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.photos li { display: grid; gap: 2px; }
+.photos li > button:last-child { min-height: 32px; padding: 0; border: 0; color: var(--sub); background: none; font-size: 0.85rem; }
+.photo { display: block; width: 84px; height: 84px; padding: 0; overflow: hidden; background: var(--level-0); border: 0; border-radius: 8px; }
+.photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo.missing { color: var(--sub); font-size: 0.75rem; }
+.viewer { max-width: 100vw; max-height: 100dvh; padding: 0; border: 0; background: none; text-align: center; }
+.viewer::backdrop { background: #000c; }
+.viewer img { display: block; max-width: 96vw; max-height: calc(100dvh - 80px); margin: 0 auto 12px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .card > p + .actions { margin-top: 10px; }
 .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; border: 0; }

@@ -19,6 +19,7 @@ const input = (changes: Partial<VisitInput> = {}): VisitInput => ({
   visitedOn: '2026-12-01',
   sake: '',
   memo: '',
+  photos: [],
   ...changes,
 })
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute))
@@ -85,6 +86,21 @@ describe('データの読み書き', () => {
   it('書き出した内容をそのまま読み込める', () => {
     const visits = [createVisit(input({ memo: '日本酒🍶\n2行目' }))]
     expect(deserialize(serialize(visits))).toEqual(visits)
+  })
+
+  it('写真がなかった version 1 のデータも読み込める', () => {
+    const visit = createVisit(input())
+    const { photos: _, ...old } = visit
+    expect(deserialize(JSON.stringify({ version: 1, visits: [old] }))).toEqual([visit])
+  })
+
+  it('写真を加えたデータは、version 1 しか知らない古い画面が読めない番号で書き出す', () => {
+    expect(JSON.parse(serialize([])).version).toBe(2)
+  })
+
+  it('写真の id に、別のパスを指す文字列を許さない', () => {
+    const visit = { ...createVisit(input()), photos: ['../visits'] }
+    expect(() => deserialize(serialize([visit]))).toThrow('photos')
   })
 
   it.each(['{}', 'null', '{"version":1,"visits":[{}]}', 'こわれたJSON'])(

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { mergeVisits, serialize, type Visit } from './domain/visit'
 import { syncVisits, verifyRepository, type SyncConfig } from './storage/githubStore'
+import { addPhotos, uploadPendingPhotos, type NewPhoto } from './storage/photoStore'
 import {
   loadSyncConfig,
   loadVisits,
@@ -51,7 +52,9 @@ export const useVisits = () => {
         }
         setSyncState({ kind: 'syncing' })
         try {
-          store(await syncVisits(current, loadVisits()))
+          const synced = store(await syncVisits(current, loadVisits()))
+          // 写真は時間がかかるため、文字の記録を先に届ける
+          await uploadPendingPhotos(current, synced.flatMap((v) => v.photos))
           setSyncState(loadSyncConfig() ? { kind: 'synced', at: new Date() } : { kind: 'off' })
         } catch (error) {
           setSyncState({ kind: 'error', message: messageOf(error) })
@@ -82,7 +85,8 @@ export const useVisits = () => {
   }, [sync])
 
   const save = useCallback(
-    (changes: Visit[]) => {
+    async (changes: Visit[], photos: NewPhoto[] = []) => {
+      await addPhotos(photos)
       store(changes)
       void sync()
     },

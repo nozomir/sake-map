@@ -5,9 +5,9 @@ export type SyncConfig = { repository: string; token: string }
 const FILE = 'visits.json'
 const MAX_ATTEMPTS = 3
 
-const encodeBase64 = (text: string): string => {
+const encodeBase64 = (bytes: Uint8Array): string => {
   let binary = ''
-  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte)
+  for (const byte of bytes) binary += String.fromCharCode(byte)
   return btoa(binary)
 }
 
@@ -16,12 +16,17 @@ const decodeBase64 = (base64: string): string =>
     Uint8Array.from(atob(base64.replace(/\s/g, '')), (c) => c.charCodeAt(0)),
   )
 
-const request = (config: SyncConfig, path: string, init: RequestInit = {}): Promise<Response> =>
+const request = (
+  config: SyncConfig,
+  path: string,
+  init: RequestInit = {},
+  accept = 'application/vnd.github+json',
+): Promise<Response> =>
   fetch(`https://api.github.com/repos/${config.repository}${path}`, {
     ...init,
     cache: 'no-store',
     headers: {
-      Accept: 'application/vnd.github+json',
+      Accept: accept,
       Authorization: `Bearer ${config.token}`,
     },
   })
@@ -68,7 +73,7 @@ export const syncVisits = async (config: SyncConfig, local: Visit[]): Promise<Vi
       method: 'PUT',
       body: JSON.stringify({
         message: '訪問記録を更新',
-        content: encodeBase64(serialize(merged)),
+        content: encodeBase64(new TextEncoder().encode(serialize(merged))),
         sha: remote.sha,
       }),
     })
@@ -77,4 +82,27 @@ export const syncVisits = async (config: SyncConfig, local: Visit[]): Promise<Vi
     const conflicted = response.status === 409 || response.status === 422
     if (!conflicted || attempt >= MAX_ATTEMPTS) throw toError(response.status)
   }
+}
+
+const photoPath = (id: string): string => `/contents/photos/${id}.jpg`
+
+export const uploadPhoto = async (config: SyncConfig, id: string, blob: Blob): Promise<void> => {
+  const body = JSON.stringify({
+    message: '写真を追加',
+    content: encodeBase64(new Uint8Array(await blob.arrayBuffer())),
+  })
+  for (let attempt = 1; ; attempt++) {
+    const response = await request(config, photoPath(id), { method: 'PUT', body })
+    if (response.ok) return
+    // 送信できたのに応答を受け取れなかった場合、再送すると「既にある」という 422 になる
+    if (response.status === 422 && (await request(config, photoPath(id))).ok) return
+    // 409 は別の端末の書き込みと重なったとき
+    if (response.status !== 409 || attempt >= MAX_ATTEMPTS) throw toError(response.status)
+  }
+}
+
+export const downloadPhoto = async (config: SyncConfig, id: string): Promise<Blob> => {
+  const response = await request(config, photoPath(id), {}, 'application/vnd.github.raw+json')
+  if (!response.ok) throw toError(response.status)
+  return new Blob([await response.arrayBuffer()], { type: 'image/jpeg' })
 }

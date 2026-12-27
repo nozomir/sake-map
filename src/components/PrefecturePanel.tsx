@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import type { Prefecture } from '../domain/prefecture'
 import { createVisit, deleteVisit, updateVisit, type Visit, type VisitInput } from '../domain/visit'
+import type { NewPhoto } from '../storage/photoStore'
+import { Photo } from './Photo'
 import { VisitForm } from './VisitForm'
 
 type Props = {
   prefecture: Prefecture
   visits: Visit[]
-  onSave: (visits: Visit[]) => void
+  canAddPhotos: boolean
+  onSave: (visits: Visit[], photos?: NewPhoto[]) => Promise<void>
   onClose: () => void
 }
 
@@ -21,17 +24,17 @@ const formatDate = (date: string): string => {
 const newestFirst = (a: Visit, b: Visit): number =>
   b.visitedOn.localeCompare(a.visitedOn) || a.brewery.localeCompare(b.brewery, 'ja')
 
-export const PrefecturePanel = ({ prefecture, visits, onSave, onClose }: Props) => {
+export const PrefecturePanel = ({ prefecture, visits, canAddPhotos, onSave, onClose }: Props) => {
   /** 'new' は追加、それ以外は編集中の記録の id */
   const [editing, setEditing] = useState<string | null>(null)
   const own = visits.filter((v) => !v.deleted && v.prefectureId === prefecture.id).sort(newestFirst)
 
-  const submit = (input: VisitInput, visit?: Visit) => {
-    onSave([visit ? updateVisit(visit, input) : createVisit(input)])
+  const submit = async (input: VisitInput, photos: NewPhoto[], visit?: Visit) => {
+    await onSave([visit ? updateVisit(visit, input) : createVisit(input)], photos)
     setEditing(null)
   }
   const remove = (visit: Visit) => {
-    if (window.confirm(`「${visit.brewery}」の記録を削除しますか？`)) onSave([deleteVisit(visit)])
+    if (window.confirm(`「${visit.brewery}」の記録を削除しますか？`)) void onSave([deleteVisit(visit)])
   }
 
   const renderGroup = (title: string, group: Visit[]) =>
@@ -45,7 +48,8 @@ export const PrefecturePanel = ({ prefecture, visits, onSave, onClose }: Props) 
                 <VisitForm
                   prefectureId={prefecture.id}
                   visit={visit}
-                  onSubmit={(input) => submit(input, visit)}
+                  canAddPhotos={canAddPhotos}
+                  onSubmit={(input, photos) => submit(input, photos, visit)}
                   onCancel={() => setEditing(null)}
                 />
               ) : (
@@ -54,6 +58,13 @@ export const PrefecturePanel = ({ prefecture, visits, onSave, onClose }: Props) 
                   {visit.visitedOn && <p className="date">{formatDate(visit.visitedOn)}</p>}
                   {visit.sake && <p>銘柄: {visit.sake}</p>}
                   {visit.memo && <p className="memo">{visit.memo}</p>}
+                  {visit.photos.length > 0 && (
+                    <div className="photos">
+                      {visit.photos.map((id, i) => (
+                        <Photo key={id} id={id} alt={`${visit.brewery}の写真${i + 1}`} />
+                      ))}
+                    </div>
+                  )}
                   <div className="links">
                     <a href={mapUrl(prefecture, visit.brewery)} target="_blank" rel="noreferrer">
                       Google マップで探す
@@ -82,7 +93,8 @@ export const PrefecturePanel = ({ prefecture, visits, onSave, onClose }: Props) 
       {editing === 'new' ? (
         <VisitForm
           prefectureId={prefecture.id}
-          onSubmit={(input) => submit(input)}
+          canAddPhotos={canAddPhotos}
+          onSubmit={(input, photos) => submit(input, photos)}
           onCancel={() => setEditing(null)}
         />
       ) : (
