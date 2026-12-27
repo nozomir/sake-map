@@ -1,0 +1,134 @@
+:root {
+  --bg: #f7f8fb;
+  --surface: #fff;
+  --text: #1b2333;
+  --sub: #5a6478;
+  --line: #d6dbe6;
+  --ai: #1f3a8a;
+  --error: #b3261e;
+  --level-0: #dde1ea;
+  --level-wish: #f2cf7e;
+  --level-1: #93aee6;
+  --level-2: #4a6cc4;
+  --level-3: #1f3a8a;
+  color: var(--text);
+  background: var(--bg);
+  font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', system-ui, sans-serif;
+  line-height: 1.6;
+}
+* { box-sizing: border-box; }
+body, h1, h2, h3, h4, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 20px;
+  color: #fff;
+  background: var(--ai);
+}
+h1 { font-size: 1.15rem; }
+h2 { font-size: 1.35rem; }
+h3 { margin: 20px 0 8px; font-size: 1rem; }
+h4 { font-size: 1.05rem; overflow-wrap: anywhere; }
+
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+.map-area { position: relative; padding: 20px; }
+.panel { padding: 20px; scroll-margin-top: 8px; }
+footer { padding: 16px 20px 28px; color: var(--sub); font-size: 0.8rem; text-align: center; }
+footer a { color: inherit; }
+
+/* 地図の左上は日本海側の余白なので、達成数を重ねて置く */
+.score { position: absolute; top: 24px; left: 24px; }
+.score strong { color: var(--ai); font-size: 3.4rem; line-height: 1; }
+.score .sub { color: var(--sub); font-size: 0.9rem; }
+progress { width: 100%; height: 8px; margin-top: 8px; accent-color: var(--ai); }
+
+.map { display: block; width: 100%; max-height: calc(100vh - 150px); }
+.prefecture { stroke: var(--bg); stroke-width: 0.6; cursor: pointer; outline: none; }
+.prefecture:hover { opacity: 0.75; }
+.prefecture:focus-visible { stroke: var(--text); stroke-width: 2; }
+.selection { fill: none; stroke: var(--text); stroke-width: 1.6; pointer-events: none; }
+
+.level-0 { --fill: var(--level-0); --on: var(--text); }
+.level-wish { --fill: var(--level-wish); --on: var(--text); }
+.level-1 { --fill: var(--level-1); --on: var(--text); }
+.level-2 { --fill: var(--level-2); --on: #fff; }
+.level-3 { --fill: var(--level-3); --on: #fff; }
+.prefecture { fill: var(--fill); }
+
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font-size: 0.85rem; }
+.legend i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 3px; background: var(--fill); vertical-align: -2px; }
+
+button, .button {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+button:hover, .button:hover { border-color: var(--ai); }
+button:disabled { opacity: 0.6; cursor: default; }
+:is(button, input, textarea, a):focus-visible, .button:focus-within { outline: 3px solid #7c9bea; outline-offset: 2px; }
+.primary { border-color: var(--ai); color: #fff; background: var(--ai); font-weight: 600; }
+.wide { width: 100%; margin-top: 12px; }
+.back { padding: 0; border: 0; color: var(--ai); background: none; }
+.sync { border-color: #ffffff66; color: #fff; background: transparent; font-size: 0.85rem; }
+.sync.error { color: var(--error); background: #fff; }
+
+.hint { color: var(--sub); font-size: 0.9rem; }
+.panel > section > .hint { margin-top: 8px; }
+.error { color: var(--error); }
+
+.region { margin-top: 16px; }
+.region-head { display: flex; align-items: baseline; justify-content: space-between; }
+.region-head h3 { margin: 0 0 6px; }
+.region-head span { color: var(--sub); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.region-head .complete { color: var(--ai); font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { min-height: 36px; padding: 4px 10px; border-color: transparent; color: var(--on); background: var(--fill); font-size: 0.9rem; }
+.chip b { margin-left: 6px; }
+
+.card { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.visits { display: grid; gap: 10px; }
+.date { color: var(--sub); font-size: 0.9rem; }
+.memo { white-space: pre-wrap; overflow-wrap: anywhere; }
+.links { display: flex; align-items: center; gap: 14px; margin-top: 6px; font-size: 0.9rem; }
+.links a { margin-right: auto; color: var(--ai); }
+.links button { padding: 0 4px; border: 0; color: var(--sub); background: none; font-size: 0.9rem; }
+.links button:hover { color: var(--text); }
+
+.form { display: grid; gap: 12px; }
+.panel > section > .form { margin-top: 12px; }
+.form > label { display: grid; gap: 4px; font-size: 0.9rem; font-weight: 600; }
+/* 16px 未満だと iOS で入力時に画面が拡大される */
+.form :is(input, textarea) { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid #aab3c5; border-radius: 8px; color: var(--text); background: #fff; font: inherit; font-size: 1rem; font-weight: 400; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.card > p + .actions { margin-top: 10px; }
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; border: 0; }
+.segmented label { position: relative; }
+.segmented input { position: absolute; width: 1px; padding: 0; opacity: 0; }
+.segmented span { display: block; padding: 7px; border: 1px solid var(--line); border-radius: 8px; text-align: center; cursor: pointer; }
+.segmented input:checked + span { border-color: var(--ai); color: var(--ai); background: #e8eefc; font-weight: 700; }
+.segmented input:focus-visible + span { outline: 3px solid #7c9bea; outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: minmax(0, 1fr); }
+  .map-area { padding: 12px; }
+  .score { top: 12px; left: 16px; }
+  .score strong { font-size: 2.4rem; }
+  .map { max-height: none; }
+  .panel { padding: 12px 16px; }
+}
